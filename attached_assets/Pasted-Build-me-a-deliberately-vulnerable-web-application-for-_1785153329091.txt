@@ -1,0 +1,44 @@
+Build me a deliberately vulnerable web application for security training purposes 
+(similar to DVWA/WebGoat), to be used only in an isolated local lab environment.
+
+Stack: [pick one] Node.js + Express + SQLite, OR PHP + MySQL, OR Python + Flask
+
+Requirements:
+
+1. A simple login/registration system with an intentional SQL injection 
+   vulnerability in the login form (no parameterized queries).
+
+2. A "user profile" page vulnerable to IDOR — users can view other users' 
+   profiles by changing the ID in the URL (?id=2, ?id=3, etc.) with no 
+   authorization check.
+
+3. A file upload feature (e.g., "upload profile picture") that doesn't 
+   validate file type/extension properly, allowing upload of a script 
+   file that can then be executed.
+
+4. A search or comment feature vulnerable to stored/reflected XSS 
+   (no output encoding on user input).
+
+5. A "check server status" or "ping a host" admin tool vulnerable to 
+   OS command injection (takes user input and passes it unsanitized 
+   into a shell command).
+
+6. A hidden /admin panel that isn't linked anywhere but is discoverable 
+   via directory brute-forcing, protected only by a weak/default 
+   password (e.g., admin/admin123).
+
+7. Sensitive info disclosure: leave a .git folder, a backup config file 
+   (config.php.bak), or commented-out credentials in the HTML source.
+
+8. Difficulty levels (Low/Medium/High) per vulnerability, like DVWA, 
+   where "High" has partial mitigations that can still be bypassed.
+
+9. A flag system — each successfully exploited vulnerability reveals a 
+   flag (e.g., FLAG{sql_injection_bypass}) so I can track progress.
+
+10. Clear README documenting each vulnerability, its location, and the 
+    intended exploitation path (for my own reference/writeup later).
+
+IMPORTANT: This should only run on localhost / an isolated VM network — 
+add a startup warning banner noting this is intentionally insecure and 
+must never be exposed to the internet or a shared network.

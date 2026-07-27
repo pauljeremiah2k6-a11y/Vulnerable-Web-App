@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "VulnLab"
+version = "1.0.0"
+id = "artifacts/vulnlab"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23658
+
+[services.development]
+run = "pnpm --filter @workspace/vulnlab run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/vulnlab", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/vulnlab/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23658"
+BASE_PATH = "/"

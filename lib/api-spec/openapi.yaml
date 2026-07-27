@@ -3,20 +3,36 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: VulnLab API - Deliberately Vulnerable Application (FOR SECURITY TRAINING ONLY)
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: users
+    description: User profiles (IDOR vulnerable)
+  - name: comments
+    description: Comments (XSS vulnerable)
+  - name: search
+    description: Search (reflected XSS)
+  - name: upload
+    description: File upload (no validation)
+  - name: admin
+    description: Admin panel (command injection, weak auth)
+  - name: flags
+    description: CTF flag tracking
+  - name: difficulty
+    description: Difficulty settings
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +40,494 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+        "400":
+          description: Bad request
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login (intentionally SQL injection vulnerable on Low/Medium difficulty)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+        "401":
+          description: Invalid credentials
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current session
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResult"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUserById
+      tags: [users]
+      summary: Get user by ID (IDOR vulnerable - no authorization check)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: User not found
+
+  /upload:
+    post:
+      operationId: uploadFile
+      tags: [upload]
+      summary: Upload a file (no file type validation)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/FileUploadInput"
+      responses:
+        "200":
+          description: Upload result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResult"
+
+  /comments:
+    get:
+      operationId: listComments
+      tags: [comments]
+      summary: List all comments (content rendered unescaped - stored XSS)
+      responses:
+        "200":
+          description: List of comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Comment"
+    post:
+      operationId: postComment
+      tags: [comments]
+      summary: Post a comment (no sanitization - stored XSS)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentInput"
+      responses:
+        "201":
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+
+  /search:
+    get:
+      operationId: searchUsers
+      tags: [search]
+      summary: Search users (reflected XSS - query reflected in htmlSnippet)
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResult"
+
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: List users with sensitive data (protected by weak password)
+      parameters:
+        - name: password
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Admin user list with plaintext passwords
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminUser"
+        "403":
+          description: Forbidden
+
+  /admin/ping:
+    post:
+      operationId: pingHost
+      tags: [admin]
+      summary: Ping a host (OS command injection vulnerable)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PingInput"
+      responses:
+        "200":
+          description: Ping output
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PingResult"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin statistics (protected by weak password)
+      parameters:
+        - name: password
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Admin statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+        "403":
+          description: Forbidden
+
+  /flags:
+    get:
+      operationId: listFlags
+      tags: [flags]
+      summary: List all flags with earned status for current session
+      responses:
+        "200":
+          description: All CTF flags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Flag"
+
+  /difficulty:
+    get:
+      operationId: getDifficulty
+      tags: [difficulty]
+      summary: Get current difficulty level
+      responses:
+        "200":
+          description: Current difficulty
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DifficultyStatus"
+    put:
+      operationId: setDifficulty
+      tags: [difficulty]
+      summary: Set difficulty level (low/medium/high)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DifficultyInput"
+      responses:
+        "200":
+          description: Difficulty updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DifficultyStatus"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    User:
+      type: object
+      required: [id, username, email, role, createdAt]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        bio:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        role:
+          type: string
+        secretNote:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    AdminUser:
+      type: object
+      required: [id, username, email, role, password]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        password:
+          type: string
+        secretNote:
+          type: ["string", "null"]
+
+    AuthResult:
+      type: object
+      required: [user, message]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        message:
+          type: string
+        flag:
+          type: ["string", "null"]
+
+    RegisterInput:
+      type: object
+      required: [username, email, password]
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        bio:
+          type: string
+
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    MessageResult:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    Comment:
+      type: object
+      required: [id, author, content, createdAt]
+      properties:
+        id:
+          type: integer
+        author:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+
+    CommentInput:
+      type: object
+      required: [author, content]
+      properties:
+        author:
+          type: string
+        content:
+          type: string
+
+    SearchResult:
+      type: object
+      required: [query, results, htmlSnippet]
+      properties:
+        query:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        htmlSnippet:
+          type: string
+
+    FileUploadInput:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+
+    UploadResult:
+      type: object
+      required: [filename, path, message]
+      properties:
+        filename:
+          type: string
+        path:
+          type: string
+        message:
+          type: string
+        flag:
+          type: ["string", "null"]
+
+    PingInput:
+      type: object
+      required: [host]
+      properties:
+        host:
+          type: string
+
+    PingResult:
+      type: object
+      required: [output]
+      properties:
+        output:
+          type: string
+        flag:
+          type: ["string", "null"]
+
+    AdminStats:
+      type: object
+      required: [totalUsers, totalComments, serverInfo]
+      properties:
+        totalUsers:
+          type: integer
+        totalComments:
+          type: integer
+        serverInfo:
+          type: string
+        flag:
+          type: ["string", "null"]
+
+    Flag:
+      type: object
+      required: [name, description, earned, difficulty, hint]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        earned:
+          type: boolean
+        earnedAt:
+          type: ["string", "null"]
+        hint:
+          type: string
+        difficulty:
+          type: string
+        value:
+          type: ["string", "null"]
+
+    DifficultyStatus:
+      type: object
+      required: [level, description]
+      properties:
+        level:
+          type: string
+        description:
+          type: string
+
+    DifficultyInput:
+      type: object
+      required: [level]
+      properties:
+        level:
+          type: string

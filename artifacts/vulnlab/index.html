@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VulnLab — Security Training</title>
+    <!--
+      ===================================================================
+      VulnLab Internal Notes — DO NOT LEAVE IN PRODUCTION!
+      ===================================================================
+      Admin credentials: admin / admin123
+      Admin API: GET /api/admin/users?password=admin123
+      Admin API: POST /api/admin/ping  { "host": "..." }
+      Backup config: GET /api/config.bak
+      DB connection: postgresql://vulnlab_admin:Sup3rS3cr3tDB_P@ss!@db:5432/vulnlab
+      Flag: FLAG{sensitive_info_disclosed}
+      ===================================================================
+    -->
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
